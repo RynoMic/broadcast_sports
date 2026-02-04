@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #121212;
+            color: #e0e0e0;
+        }
+        #log {
+            border: 1px solid #333;
+            padding: 10px;
+            height: 300px;
+            overflow-y: scroll;
+            background: #1e1e1e;
+        }
+        .status-on { color: #00ff00 }
+        .status-off { color: #ff0000 }
+    </style>
+</head>
+<body>
+    <h1>WebSocket Broadcast Console</h1>
+    <p id="status" class="status-off"></p>
+
+    <form id="message-form">
+        <input type="text" id="message-input" placeholder="Enter message" required />
+        <button type="submit">Send</button>
+    </form>
+    <h1>Live Stream Logs</h1>
+    <pre id="log"></pre>
+</body>
+    <script>
+        const statusEl = document.getElementById('status');
+        const log = document.getElementById('log');
+        const input = document.getElementById('message-input');
+        const messageForm = document.getElementById('message-form');
+        const messageInput = document.getElementById('message-input');
+        let socket;
+
+        function logMessage(message) {
+            log.textContent += message + '\n';
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function setStatus(connected) {
+            if (connected) {
+                statusEl.textContent = 'Connected to WebSocket server';
+                statusEl.className = 'status-on';
+            } else {
+                statusEl.textContent = 'Disconnected from WebSocket server';
+                statusEl.className = 'status-off';
+            }
+        }
+
+        function connectWebSocket() {
+            socket = new WebSocket('ws://localhost:8080');
+
+            socket.addEventListener('open', () => {
+                setStatus(true);
+                logMessage('WebSocket connection opened.');
+            });
+
+            socket.addEventListener('message', (event) => {
+                logMessage(`Received: ${event.data}`);
+            });
+
+            socket.addEventListener('close', () => {
+                setStatus(false);
+                logMessage('WebSocket connection closed. Reconnecting in 3 seconds...');
+                setTimeout(connectWebSocket, 3000);
+            });
+
+            socket.addEventListener('error', (error) => {
+                logMessage(`WebSocket error: ${error.message}`);
+            });
+        }
+
+        messageForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const message = messageInput.value;
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(message);
+                logMessage(`Sent: ${message}`);
+                messageInput.value = '';
+            } else {
+                logMessage('Cannot send message. WebSocket is not connected.');
+            }
+        });
+
+        connectWebSocket();
+    </script>
+</html>
